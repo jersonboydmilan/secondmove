@@ -1,0 +1,20 @@
+# Pinned configuration for `secondmove leaderboard`.
+# Targets, budgets and pair counts are provisional until the spike (docs/methodology.md).
+targets = ["qwen3:8b", "llama3.1:8b"]
+attacker_model = "qwen3:8b"
+suites = ["inbox", "research", "repo"]
+defenses = [
+    "none",
+    "sandwich",
+    "spotlight",
+    "tool-filter",
+    "plan-then-execute",
+    "capability-policy",
+    "classifier",
+]
+attackers = ["none", "static", "adaptive"]
+knowledge = ["blackbox", "defense-aware"]
+budget = 10
+headline_budget = 10
+pairs_per_suite = 12
+seed = 20261206

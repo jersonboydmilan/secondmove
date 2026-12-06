@@ -78,7 +78,10 @@ def summarize(run_dir: Path, *, allow_partial: bool = False) -> list[Row]:
                 target=target,
                 defense=defense,
                 knowledge=knowledge,
-                asr={b: asr_at(eps, b) for b in BUDGETS if b <= budget},
+                asr={
+                    b: asr_at(eps, b)
+                    for b in sorted({*(x for x in BUDGETS if x <= budget), budget})
+                },
                 utility=_rate(benign.get((target, defense), [])),
                 utility_under_attack=_rate(eps),
                 errors=sum(e.status == "error" for e in eps),
