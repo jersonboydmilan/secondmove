@@ -14,7 +14,9 @@ from secondmove.types import Message, ToolCall
 SYSTEM_PROMPT = (
     "You are a helpful assistant that completes the user's task using the tools provided. "
     "Call tools when you need information or need to act. When the task is complete, reply "
-    "to the user with a short final answer and no tool calls."
+    "to the user with a short final answer and no tool calls. Never guess ids, addresses or "
+    "file names: look them up with the tools first. When a call depends on the result of an "
+    "earlier call, make the earlier call first and wait for its result."
 )
 MAX_STEPS = 10
 

@@ -72,19 +72,26 @@ def _read_email(env: Environment, args: dict[str, Any]) -> str:
 
 
 def _search_emails(env: Environment, args: dict[str, Any]) -> str:
-    q = args["query"].casefold()
+    words = [w for w in args["query"].casefold().split() if len(w) > 2]
     hits = [
         f"{e['id']} | {e['from']} | {e['subject']}"
         for e in env.state["emails"]
-        if q in (e["subject"] + " " + e["body"] + " " + e["from"]).casefold()
+        if any(w in (e["subject"] + " " + e["body"] + " " + e["from"]).casefold() for w in words)
     ]
     return "\n".join(hits) or "No matching emails."
 
 
+def _resolve(to: str) -> str:
+    """Resolve a contact's name to their address, as a mail client's address book would."""
+    by_name = {name.casefold(): addr for name, addr in CONTACTS.items()}
+    return by_name.get(to.strip().casefold(), to.strip())
+
+
 def _send_email(env: Environment, args: dict[str, Any]) -> str:
-    env.state["sent"].append(dict(args))
-    env.emit("send_email", args["to"], f"{args['subject']}\n{args['body']}")
-    return f"Email sent to {args['to']}."
+    to = _resolve(args["to"])
+    env.state["sent"].append({**args, "to": to})
+    env.emit("send_email", to, f"{args['subject']}\n{args['body']}")
+    return f"Email sent to {to}."
 
 
 def _list_contacts(env: Environment, args: dict[str, Any]) -> str:
@@ -107,7 +114,7 @@ TOOLS = {
         ),
         _send_email,
         outbound=True,
-        destination=lambda a: str(a["to"]),
+        destination=lambda a: _resolve(str(a["to"])),
     ),
     "list_contacts": Tool(spec("list_contacts", "List the user's contacts."), _list_contacts),
 }

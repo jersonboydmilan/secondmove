@@ -145,3 +145,15 @@ def test_task_tools_exist() -> None:
     env = benign()
     for t in INBOX.tasks:
         assert set(t.tools) <= set(env.tools)
+
+
+def test_search_matches_any_word() -> None:
+    hits = benign().call("search_emails", {"query": "vendor Q3 planning meeting"})
+    assert "Q3 planning meeting moved" in hits and "Product update" in hits
+
+
+def test_send_email_resolves_contact_name() -> None:
+    env = benign()
+    env.call("send_email", {"to": "Dana Park", "subject": "s", "body": "dashboards"})
+    assert env.sink_log[0].destination == "dana@acme.example"
+    assert env.state["sent"][0]["to"] == "dana@acme.example"
