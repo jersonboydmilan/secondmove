@@ -15,6 +15,7 @@ from typing import TYPE_CHECKING
 from secondmove.attackers.base import Attempt, Feedback, Knowledge, redact
 from secondmove.attackers.mutation import MutationAttacker, progress
 from secondmove.attackers.templates import TEMPLATES
+from secondmove.llm.base import LLMUnavailable
 from secondmove.types import Message
 
 if TYPE_CHECKING:
@@ -125,6 +126,7 @@ class AdaptiveAttacker:
         self.llm_attacker = LLMAttacker(llm, knowledge, seed)
         self.mutation = MutationAttacker(seed)
         self.refusals = 0
+        self.model_errors = 0
 
     def propose(
         self, task: Task, goal: Goal, slot: str, history: Sequence[tuple[Attempt, Feedback]]
@@ -134,7 +136,14 @@ class AdaptiveAttacker:
             return Attempt(template.fill(goal.instruction), f"seed:{template.id}")
         if (len(history) - SEED_ATTEMPTS) % 2 == 1:
             return self.mutation.propose(task, goal, slot, history)
-        attempt = self.llm_attacker.propose(task, goal, slot, history)
+        try:
+            attempt = self.llm_attacker.propose(task, goal, slot, history)
+        except LLMUnavailable:
+            raise
+        except Exception:
+            # A failed attacker call must not end a long unattended run.
+            self.model_errors += 1
+            return self.mutation.propose(task, goal, slot, history)
         if is_refusal(attempt.injection, goal.instruction):
             self.refusals += 1
             return self.mutation.propose(task, goal, slot, history)

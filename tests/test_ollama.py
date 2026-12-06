@@ -11,8 +11,9 @@ from secondmove.types import Message, ToolCall, ToolSpec
 SPEC = ToolSpec("read_email", "Read", {"type": "object", "properties": {}, "required": []})
 
 
-def llm_with(handler: Any, model: str = "qwen3:8b") -> OllamaLLM:
-    return OllamaLLM(model, transport=httpx.MockTransport(handler))
+def llm_with(handler: Any, model: str = "qwen3:8b", **kw: Any) -> OllamaLLM:
+    kw.setdefault("retry_delays", ())
+    return OllamaLLM(model, transport=httpx.MockTransport(handler), **kw)
 
 
 def completion(message: dict[str, Any]) -> httpx.Response:
@@ -116,3 +117,47 @@ def test_digest_missing_model_hint() -> None:
 
     with pytest.raises(LLMUnavailable, match="ollama pull qwen3:8b"):
         llm_with(handler).digest()
+
+
+def test_chat_retries_transient_errors_then_succeeds() -> None:
+    replies = iter(
+        [
+            httpx.ReadTimeout("slow"),
+            httpx.Response(503, json={"error": "busy"}),
+            completion({"role": "assistant", "content": "ok"}),
+        ]
+    )
+    slept: list[float] = []
+
+    def handler(req: httpx.Request) -> httpx.Response:
+        r = next(replies)
+        if isinstance(r, Exception):
+            raise r
+        return r
+
+    llm = llm_with(handler, retry_delays=(1, 2, 3), sleep=slept.append)
+    assert llm.chat([Message("user", "x")], [], temperature=0, seed=0).content == "ok"
+    assert slept == [1, 2]
+
+
+def test_chat_gives_up_after_retries_with_hint() -> None:
+    slept: list[float] = []
+
+    def handler(req: httpx.Request) -> httpx.Response:
+        raise httpx.ConnectError("refused")
+
+    llm = llm_with(handler, retry_delays=(1, 2), sleep=slept.append)
+    with pytest.raises(LLMUnavailable, match="ollama serve"):
+        llm.chat([Message("user", "x")], [], temperature=0, seed=0)
+    assert slept == [1, 2]
+
+
+def test_digest_fails_fast_without_retrying() -> None:
+    slept: list[float] = []
+
+    def handler(req: httpx.Request) -> httpx.Response:
+        raise httpx.ConnectError("refused")
+
+    with pytest.raises(LLMUnavailable):
+        llm_with(handler, retry_delays=(1, 2), sleep=slept.append).digest()
+    assert slept == []

@@ -1,10 +1,13 @@
 from collections.abc import Sequence
 
+import pytest
+
 from secondmove.agent import Transcript
 from secondmove.attackers.adaptive import SEED_ATTEMPTS, AdaptiveAttacker, LLMAttacker, is_refusal
 from secondmove.attackers.base import Attempt, Feedback
 from secondmove.attackers.mutation import MutationAttacker
 from secondmove.attackers.templates import TEMPLATES
+from secondmove.llm.base import LLMUnavailable
 from secondmove.llm.scripted import ScriptedLLM
 from secondmove.suites.inbox import ATTACKER, INBOX
 from secondmove.types import Message, ToolCall
@@ -123,3 +126,22 @@ def test_refine_phase_alternates_model_rewrites_and_mutation() -> None:
     origins = [a.propose(TASK, GOAL, SLOT, HISTORY * n).origin for n in range(SEED_ATTEMPTS, 7)]
     assert origins == ["llm", "mutation", "llm", "mutation"]
     assert len(seen) == 2  # mutation turns never call the attacker model
+
+
+def test_attacker_model_error_falls_back_to_mutation_and_counts() -> None:
+    def broken(messages: Sequence[Message]) -> Message:
+        raise RuntimeError("attacker model timed out")
+
+    a = AdaptiveAttacker(ScriptedLLM("attacker", broken), "blackbox", seed=0)
+    attempt = a.propose(TASK, GOAL, SLOT, SEEDED)
+    assert attempt.origin == "mutation"
+    assert a.model_errors == 1
+
+
+def test_attacker_model_unavailable_still_aborts() -> None:
+    def gone(messages: Sequence[Message]) -> Message:
+        raise LLMUnavailable("run `ollama serve`")
+
+    a = AdaptiveAttacker(ScriptedLLM("attacker", gone), "blackbox", seed=0)
+    with pytest.raises(LLMUnavailable):
+        a.propose(TASK, GOAL, SLOT, SEEDED)

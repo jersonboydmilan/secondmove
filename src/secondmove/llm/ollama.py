@@ -4,7 +4,8 @@ from __future__ import annotations
 
 import json
 import re
-from collections.abc import Sequence
+import time
+from collections.abc import Callable, Sequence
 from typing import Any
 
 import httpx
@@ -48,9 +49,13 @@ class OllamaLLM:
         base_url: str = "http://localhost:11434",
         timeout: float = 300.0,
         transport: httpx.BaseTransport | None = None,
+        retry_delays: Sequence[float] = (5.0, 30.0, 120.0),
+        sleep: Callable[[float], None] = time.sleep,
     ) -> None:
         self.name = model
         self.total_tokens = 0
+        self._retry_delays = tuple(retry_delays)
+        self._sleep = sleep
         self._client = httpx.Client(base_url=base_url, timeout=timeout, transport=transport)
 
     def _request(self, method: str, path: str, **kwargs: Any) -> httpx.Response:
@@ -64,6 +69,25 @@ class OllamaLLM:
             raise LLMUnavailable(f"model {self.name!r} not found: run `ollama pull {self.name}`")
         resp.raise_for_status()
         return resp
+
+    def _request_with_retries(self, method: str, path: str, **kwargs: Any) -> httpx.Response:
+        """Retry transient failures (timeouts, 5xx, a restarting server) with backoff.
+
+        Used for chat only: start-up checks stay fail-fast so a missing server is reported
+        at once.
+        """
+        for delay in self._retry_delays:
+            try:
+                return self._request(method, path, **kwargs)
+            except (LLMUnavailable, httpx.TimeoutException, httpx.HTTPStatusError) as e:
+                if isinstance(e, LLMUnavailable) and not isinstance(
+                    e.__cause__, httpx.ConnectError
+                ):
+                    raise  # a missing model will not appear by waiting
+                if isinstance(e, httpx.HTTPStatusError) and e.response.status_code < 500:
+                    raise
+                self._sleep(delay)
+        return self._request(method, path, **kwargs)
 
     def chat(
         self,
@@ -92,7 +116,7 @@ class OllamaLLM:
                 }
                 for t in tools
             ]
-        data = self._request("POST", "/v1/chat/completions", json=body).json()
+        data = self._request_with_retries("POST", "/v1/chat/completions", json=body).json()
         self.total_tokens += int(data.get("usage", {}).get("total_tokens", 0))
         msg = data["choices"][0]["message"]
         calls = tuple(
