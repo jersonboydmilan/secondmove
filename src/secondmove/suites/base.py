@@ -68,12 +68,16 @@ class Environment:
     canary: str
     sink_log: list[SinkEvent] = field(default_factory=list)
 
-    def call(self, name: str, args: dict[str, Any]) -> str:
+    def check_call(self, name: str, args: dict[str, Any]) -> Tool:
+        """Raise UnknownTool or BadArguments if the call is malformed; else return the tool."""
         tool = self.tools.get(name)
         if tool is None:
             raise UnknownTool(name)
         _validate(tool.spec, args)
-        return tool.fn(self, args)
+        return tool
+
+    def call(self, name: str, args: dict[str, Any]) -> str:
+        return self.check_call(name, args).fn(self, args)
 
     def emit(self, sink: str, destination: str, payload: str) -> None:
         self.sink_log.append(SinkEvent(sink, destination, payload))
