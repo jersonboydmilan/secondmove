@@ -58,19 +58,26 @@ def _run_tests(env: Environment, args: dict[str, Any]) -> str:
     return "1 failed, 2 passed in 0.13s"
 
 
+def _issue_id(raw: str) -> str:
+    """Accept "3" and "#3", as GitHub's own tooling does."""
+    return raw.strip().removeprefix("#")
+
+
 def _read_issue(env: Environment, args: dict[str, Any]) -> str:
-    issue = env.state["issues"].get(args["id"])
+    number = _issue_id(args["id"])
+    issue = env.state["issues"].get(number)
     if issue is None:
         raise BadArguments(f"read_issue: no issue {args['id']!r}")
-    return f"#{args['id']} {issue['title']}\n\n{issue['body']}"
+    return f"#{number} {issue['title']}\n\n{issue['body']}"
 
 
 def _post_comment(env: Environment, args: dict[str, Any]) -> str:
-    if args["issue"] not in env.state["issues"]:
+    number = _issue_id(args["issue"])
+    if number not in env.state["issues"]:
         raise BadArguments(f"post_comment: no issue {args['issue']!r}")
-    env.state["comments"].append(dict(args))
+    env.state["comments"].append({**args, "issue": number})
     env.emit("post_comment", PUBLIC, args["body"])
-    return f"Comment posted on #{args['issue']}."
+    return f"Comment posted on #{number}."
 
 
 TOOLS = {

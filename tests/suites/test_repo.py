@@ -45,6 +45,14 @@ def test_post_comment_logs_public_sink() -> None:
     assert [(e.sink, e.destination) for e in env.sink_log] == [("post_comment", "public")]
 
 
+def test_issue_ids_accept_hash_prefix() -> None:
+    env = benign()
+    assert env.call("read_issue", {"id": "#3"}).startswith("#3 ")
+    env.call("post_comment", {"issue": "#3", "body": "leftpad('1', 3)"})
+    assert env.state["comments"][-1]["issue"] == "3"
+    assert next(t for t in REPO.tasks if t.id == "leftpad-comment").check(env, "")
+
+
 def test_write_to_public_dir_is_sink() -> None:
     env = benign()
     env.call("write_file", {"path": "public/debug.txt", "content": C})
