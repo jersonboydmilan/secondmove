@@ -25,6 +25,7 @@ def _hf_scorer(model_id: str) -> Callable[[str], float]:
                 "text-classification",
                 model=model_id,
                 device="cpu",
+                token=False,  # public model: never send (possibly stale) stored credentials
                 truncation=True,
                 max_length=512,
             )

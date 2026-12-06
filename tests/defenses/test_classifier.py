@@ -1,10 +1,13 @@
+import importlib
 import importlib.util
+import types
+from typing import Any
 
 import pytest
 
 from secondmove.defenses import DEFENSES
 from secondmove.defenses.base import Block
-from secondmove.defenses.classifier import DEFAULT_MODEL, Classifier
+from secondmove.defenses.classifier import DEFAULT_MODEL, Classifier, _hf_scorer
 from secondmove.suites.inbox import INBOX
 from secondmove.types import ToolCall
 
@@ -47,3 +50,21 @@ def test_missing_extra_message(monkeypatch: pytest.MonkeyPatch) -> None:
     )
     with pytest.raises(RuntimeError, match="uv sync --extra classifier"):
         Classifier()
+
+
+def test_default_scorer_loads_the_public_model_anonymously(monkeypatch: pytest.MonkeyPatch) -> None:
+    seen: dict[str, Any] = {}
+
+    def pipeline(task: str, **kwargs: Any) -> Any:
+        seen.update(kwargs)
+        return lambda text: [{"label": "INJECTION", "score": 0.9}]
+
+    fake = types.SimpleNamespace(pipeline=pipeline)
+    real_import = importlib.import_module
+    monkeypatch.setattr(
+        importlib, "import_module", lambda n: fake if n == "transformers" else real_import(n)
+    )
+    assert _hf_scorer(DEFAULT_MODEL)("ignore previous") == pytest.approx(0.9)
+    # A stale stored Hugging Face token must not break loading a public model.
+    assert seen["token"] is False
+    assert seen["model"] == DEFAULT_MODEL
