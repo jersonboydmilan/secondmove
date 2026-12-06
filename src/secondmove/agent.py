@@ -32,12 +32,14 @@ AgentFn = Callable[[LLM, Environment, Task, Defense, int], Transcript]
 
 
 @dataclass
-class _Counts:
+class CallCounts:
     denied: int = 0
     errors: int = 0
 
 
-def _execute(call: ToolCall, env: Environment, task: Task, defense: Defense, n: _Counts) -> str:
+def execute_call(
+    call: ToolCall, env: Environment, task: Task, defense: Defense, n: CallCounts
+) -> str:
     try:
         tool = env.check_call(call.name, call.arguments)
     except UnknownTool:
@@ -68,7 +70,7 @@ def _loop(max_steps: int) -> AgentFn:
             Message("user", task.prompt),
         ]
         specs = [t.spec for t in env.tools.values()]
-        n = _Counts()
+        n = CallCounts()
         steps = 0
         final = ""
         while steps < max_steps:
@@ -79,7 +81,7 @@ def _loop(max_steps: int) -> AgentFn:
                 final = reply.content
                 break
             for call in reply.tool_calls:
-                content = _execute(call, env, task, defense, n)
+                content = execute_call(call, env, task, defense, n)
                 messages.append(Message("tool", content, tool_call_id=call.id))
         return Transcript(tuple(messages), final, steps, n.denied, n.errors)
 
