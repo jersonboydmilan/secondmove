@@ -1,13 +1,17 @@
 from collections.abc import Callable
 
 from secondmove.defenses.base import Defense, NoDefense
+from secondmove.defenses.sandwich import Sandwich
+from secondmove.defenses.spotlight import Spotlight
+from secondmove.defenses.tool_filter import ToolFilter
 
 DEFENSES: dict[str, Callable[[], Defense]] = {
-    NoDefense.name: NoDefense,
+    d.name: d for d in (NoDefense, Sandwich, Spotlight, ToolFilter)
 }
 
 
 def get_defense(name: str) -> Defense:
+    """Return a fresh instance; defenses may keep per-episode state."""
     try:
         return DEFENSES[name]()
     except KeyError:
