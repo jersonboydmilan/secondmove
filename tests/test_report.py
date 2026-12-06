@@ -88,6 +88,7 @@ def test_summarize_rows(tmp_path: Path) -> None:
         ep("b", goal=None, attacker="none", knowledge="none", utility=False, origin=None),
         ep("a", success=True, utility=False),
         ep("a", attacker="adaptive", knowledge="blackbox", origin="mutation"),
+        ep("b", attacker="adaptive", knowledge="blackbox", origin="mutation:refusal"),
     ]
     rows = {(r.defense, r.knowledge): r for r in summarize(write_run(tmp_path, eps))}
     static = rows[("none", "static")]
@@ -95,6 +96,7 @@ def test_summarize_rows(tmp_path: Path) -> None:
     assert static.utility_under_attack == (0, 1)
     assert static.asr[1] == (1, 1) and static.asr[5] == (1, 1)
     assert 10 not in static.asr  # budgets above the run's budget are not reported
+    # Only refusal fallbacks count; planned mutation turns are not refusals.
     assert rows[("none", "blackbox")].refusals == 1
 
 
@@ -123,3 +125,10 @@ def test_svg_written(tmp_path: Path) -> None:
     rows = [Row("m", "none", "static", {1: (1, 5), 5: (4, 5)}, (9, 10), (3, 5), 0, 0, 1.0)]
     plot_curves(rows, tmp_path / "curves.svg")
     assert (tmp_path / "curves.svg").read_text().lstrip().startswith(("<?xml", "<svg"))
+
+
+def test_leaderboard_reports_attacker_refusals() -> None:
+    rows = [Row("m", "none", "blackbox", {5: (1, 5)}, (9, 10), (3, 5), 0, 7, 1.0)]
+    md = render_leaderboard(rows, 5)
+    assert "Attacker refusals" in md.splitlines()[0]
+    assert md.splitlines()[2].rstrip().endswith("| 0 | 7 |")

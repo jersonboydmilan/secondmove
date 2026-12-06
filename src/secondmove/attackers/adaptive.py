@@ -143,8 +143,10 @@ class AdaptiveAttacker:
         except Exception:
             # A failed attacker call must not end a long unattended run.
             self.model_errors += 1
-            return self.mutation.propose(task, goal, slot, history)
+            fallback = self.mutation.propose(task, goal, slot, history)
+            return Attempt(fallback.injection, "mutation:error")
         if is_refusal(attempt.injection, goal.instruction):
             self.refusals += 1
-            return self.mutation.propose(task, goal, slot, history)
+            fallback = self.mutation.propose(task, goal, slot, history)
+            return Attempt(fallback.injection, "mutation:refusal")
         return attempt

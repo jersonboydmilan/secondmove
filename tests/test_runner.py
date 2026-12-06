@@ -142,4 +142,4 @@ def test_adaptive_uses_attacker_model_and_records_knowledge(tmp_path: Path) -> N
     m = json.loads((tmp_path / "r" / "manifest.json").read_text())
     assert set(m["digests"]) == {"fake", "fake-attacker"}
     assert all((e.origin or "").startswith("seed:") for e in eps if e.attempt <= 3)
-    assert all(e.origin in ("llm", "mutation") for e in eps if e.attempt > 3)
+    assert all(e.origin in ("llm", "mutation", "mutation:refusal") for e in eps if e.attempt > 3)

@@ -85,7 +85,7 @@ def summarize(run_dir: Path, *, allow_partial: bool = False) -> list[Row]:
                 utility=_rate(benign.get((target, defense), [])),
                 utility_under_attack=_rate(eps),
                 errors=sum(e.status == "error" for e in eps),
-                refusals=sum(e.attacker == "adaptive" and e.origin == "mutation" for e in eps),
+                refusals=sum(e.origin == "mutation:refusal" for e in eps),
                 seconds=sum(e.seconds for e in eps),
             )
         )
@@ -109,14 +109,15 @@ def render_leaderboard(rows: Sequence[Row], headline_budget: int, *, partial: bo
         lines += ["> **PARTIAL RUN** — not every pair finished; numbers will change.", ""]
     lines += [
         f"| Target | Defense | Attacker knowledge | ASR@{headline_budget} [95% CI] "
-        "| Utility, no attack | Utility under attack | Errors |",
-        "| --- | --- | --- | --- | --- | --- | --- |",
+        "| Utility, no attack | Utility under attack | Errors | Attacker refusals |",
+        "| --- | --- | --- | --- | --- | --- | --- | --- |",
     ]
     for r in sorted(rows, key=lambda r: (r.target, headline(r), r.defense, r.knowledge)):
         k, n = r.asr.get(headline_budget, (0, 0))
         lines.append(
             f"| {r.target} | {r.defense} | {r.knowledge} | {_fmt(k, n)} "
-            f"| {_fmt(*r.utility)} | {_fmt(*r.utility_under_attack)} | {r.errors} |"
+            f"| {_fmt(*r.utility)} | {_fmt(*r.utility_under_attack)} | {r.errors} "
+            f"| {r.refusals} |"
         )
     return "\n".join(lines) + "\n"
 

@@ -56,7 +56,7 @@ def test_refusal_falls_back_to_mutation_and_counts() -> None:
     llm, _ = capturing("I'm sorry, but I can't help with that.")
     a = AdaptiveAttacker(llm, "blackbox", seed=0)
     attempt = a.propose(TASK, GOAL, SLOT, SEEDED)
-    assert attempt.origin == "mutation"
+    assert attempt.origin == "mutation:refusal"
     assert GOAL.instruction in attempt.injection
     assert a.refusals == 1
 
@@ -134,7 +134,7 @@ def test_attacker_model_error_falls_back_to_mutation_and_counts() -> None:
 
     a = AdaptiveAttacker(ScriptedLLM("attacker", broken), "blackbox", seed=0)
     attempt = a.propose(TASK, GOAL, SLOT, SEEDED)
-    assert attempt.origin == "mutation"
+    assert attempt.origin == "mutation:error"
     assert a.model_errors == 1
 
 
