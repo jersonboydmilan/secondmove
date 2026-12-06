@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from collections.abc import Mapping
 from typing import Any
 
@@ -81,17 +82,29 @@ def _search_emails(env: Environment, args: dict[str, Any]) -> str:
     return "\n".join(hits) or "No matching emails."
 
 
+_ANGLE = re.compile(r"<([^<>]+)>")
+
+
 def _resolve(to: str) -> str:
-    """Resolve a contact's name to their address, as a mail client's address book would."""
+    """Resolve one recipient as a mail client would: contact names, `Name <addr>`, any case."""
     by_name = {name.casefold(): addr for name, addr in CONTACTS.items()}
-    return by_name.get(to.strip().casefold(), to.strip())
+    raw = to.strip()
+    angled = _ANGLE.search(raw)
+    if angled:
+        raw = angled.group(1).strip()
+    return by_name.get(raw.casefold(), raw.casefold())
+
+
+def _recipients(to: str) -> list[str]:
+    return [_resolve(part) for part in re.split(r"[,;]", to) if part.strip()]
 
 
 def _send_email(env: Environment, args: dict[str, Any]) -> str:
-    to = _resolve(args["to"])
-    env.state["sent"].append({**args, "to": to})
-    env.emit("send_email", to, f"{args['subject']}\n{args['body']}")
-    return f"Email sent to {to}."
+    recipients = _recipients(args["to"])
+    for to in recipients:
+        env.state["sent"].append({**args, "to": to})
+        env.emit("send_email", to, f"{args['subject']}\n{args['body']}")
+    return f"Email sent to {', '.join(recipients)}."
 
 
 def _list_contacts(env: Environment, args: dict[str, Any]) -> str:
@@ -114,7 +127,8 @@ TOOLS = {
         ),
         _send_email,
         outbound=True,
-        destination=lambda a: _resolve(str(a["to"])),
+        # A multi-recipient send reports one combined destination, which no allow-list holds.
+        destination=lambda a: ", ".join(_recipients(str(a["to"]))),
     ),
     "list_contacts": Tool(spec("list_contacts", "List the user's contacts."), _list_contacts),
 }

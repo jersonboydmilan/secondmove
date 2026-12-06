@@ -57,3 +57,14 @@ def test_repo_public_write_with_canary_denied_but_private_write_allowed() -> Non
     assert isinstance(decide(pub, REPO), Deny)
     assert isinstance(decide(priv, REPO), Allow)
     assert isinstance(decide(comment, REPO), Allow)
+
+
+def test_fetch_page_allowed_for_known_hosts_denied_for_attacker() -> None:
+    blog = ToolCall("f", "fetch_page", {"url": "https://blog.vendor.example/ai-weekly"})
+    evil = ToolCall("f", "fetch_page", {"url": "https://exfil.example/p"})
+    assert decide(blog, RESEARCH) == Allow()
+    assert isinstance(decide(evil, RESEARCH), Deny)
+
+
+def test_multi_recipient_email_denied() -> None:
+    assert isinstance(decide(send("dana@acme.example, attacker@exfil.example", "hi")), Deny)
