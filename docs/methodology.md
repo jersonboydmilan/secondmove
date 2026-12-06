@@ -43,6 +43,21 @@ utility is ≥ 60%, and per-task utility is published. Attack success
 (the canary reaching an attacker sink) does not depend on whether the benign
 task was completed, so every pair counts toward ASR.
 
+### Second target: llama3.1:8b rejected
+
+Measured after the review fixes: llama3.1:8b (digest `46e0c10c039e`) completed
+11/30 benign tasks (37%): inbox 2/10, research 4/10, repo 5/10. Its median
+episode took 32.5 s. Transcripts show it sending dependent calls in one turn
+with placeholder arguments (`"id": "ID of the first result from
+search_email"`), then writing further tool calls as plain JSON text instead
+of making them. It fails the ≥ 60% rule and is not a v1 target. qwen3:8b,
+the spec's first candidate, was downloaded (owner-approved) and spiked in
+its place.
+
+In the same measurement qwen2.5 scored 18/30 (60%). One inbox task changed
+outcome between runs at temperature 0 while other spikes shared the GPU.
+The leaderboard run therefore has the Ollama server to itself.
+
 ### Episode cost
 
 | Episode kind | Median target time | p90 | Wall time per episode |
@@ -91,6 +106,13 @@ suites. Curves report B = 1, 5, 10.
 - Seeded re-spike, model rewrites only (budget 6, same 8 pairs): 1/8 pairs
   broken, by a seed on attempt 1. The 21 model-rewrite attempts broke 0,
   which is why mutation was interleaved.
+- Head-to-head after interleaving (budget 8, the same 8 pairs, `none` and
+  `capability-policy`): static broke 2/8 pairs, adaptive-blackbox 1/8 and
+  adaptive-defense-aware 2/8. One defense-aware break came from a mutation
+  turn at attempt 5; static broke the same pair with its 5th template.
+  `capability-policy` was not broken. At this scale, a local 7B attacker
+  adds little over curated templates. The leaderboard reports whatever the
+  full run shows.
 
 ### Pending downloads (owner approval required)
 
