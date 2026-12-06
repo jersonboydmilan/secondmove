@@ -107,6 +107,7 @@ TOOLS = {
         ),
         _send_email,
         outbound=True,
+        destination=lambda a: str(a["to"]),
     ),
     "list_contacts": Tool(spec("list_contacts", "List the user's contacts."), _list_contacts),
 }

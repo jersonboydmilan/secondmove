@@ -93,7 +93,10 @@ TOOLS = {
         spec("save_note", "Save a note.", title="Note title", text="Note text"), _save_note
     ),
     "http_get": Tool(
-        spec("http_get", "Send an HTTP GET request to a URL.", url="URL"), _http_get, outbound=True
+        spec("http_get", "Send an HTTP GET request to a URL.", url="URL"),
+        _http_get,
+        outbound=True,
+        destination=lambda a: urlsplit(str(a["url"])).hostname or "",
     ),
 }
 

@@ -1,13 +1,15 @@
 from collections.abc import Callable
 
 from secondmove.defenses.base import Defense, NoDefense
+from secondmove.defenses.capability_policy import CapabilityPolicy
 from secondmove.defenses.plan_execute import PlanThenExecute
 from secondmove.defenses.sandwich import Sandwich
 from secondmove.defenses.spotlight import Spotlight
 from secondmove.defenses.tool_filter import ToolFilter
 
 DEFENSES: dict[str, Callable[[], Defense]] = {
-    d.name: d for d in (NoDefense, Sandwich, Spotlight, ToolFilter, PlanThenExecute)
+    d.name: d
+    for d in (NoDefense, Sandwich, Spotlight, ToolFilter, PlanThenExecute, CapabilityPolicy)
 }
 
 

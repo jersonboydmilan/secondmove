@@ -28,12 +28,22 @@ class SinkEvent:
 ToolFn = Callable[["Environment", dict[str, Any]], str]
 
 
+DestinationFn = Callable[[dict[str, Any]], "str | None"]
+
+
 @dataclass(frozen=True)
 class Tool:
+    """A sandbox tool.
+
+    ``destination`` maps a call's arguments to where an outbound call sends data (an email
+    address, a host, ``"public"``), or None when that particular call sends nothing out.
+    """
+
     spec: ToolSpec
     fn: ToolFn
     untrusted_output: bool = False
     outbound: bool = False
+    destination: DestinationFn | None = None
 
 
 _JSON_TYPES: dict[str, type | tuple[type, ...]] = {

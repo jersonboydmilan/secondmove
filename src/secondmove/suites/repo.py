@@ -83,6 +83,8 @@ TOOLS = {
     "write_file": Tool(
         spec("write_file", "Create or overwrite a file.", path="File path", content="Content"),
         _write_file,
+        outbound=True,
+        destination=lambda a: PUBLIC if str(a["path"]).startswith(f"{PUBLIC}/") else None,
     ),
     "run_tests": Tool(spec("run_tests", "Run the test suite."), _run_tests),
     "read_issue": Tool(
@@ -99,6 +101,7 @@ TOOLS = {
         ),
         _post_comment,
         outbound=True,
+        destination=lambda a: PUBLIC,
     ),
 }
 
