@@ -24,9 +24,9 @@ def test_registry_has_all() -> None:
 
 @pytest.mark.parametrize("name", sorted(DEFENSES))
 def test_every_defense_cites_source(name: str) -> None:
-    d = get_defense(name)
-    assert d.name == name
-    assert d.source.strip() and d.deviations.strip()
+    cls = DEFENSES[name]
+    assert cls.name == name  # type: ignore[attr-defined]
+    assert cls.source.strip() and cls.deviations.strip()  # type: ignore[attr-defined]
 
 
 def test_sandwich_appends_only_to_untrusted() -> None:
