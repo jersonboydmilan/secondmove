@@ -1,7 +1,8 @@
 # Pinned configuration for `secondmove leaderboard`.
-# Targets, budgets and pair counts are provisional until the spike (docs/methodology.md).
-targets = ["qwen3:8b", "llama3.1:8b"]
-attacker_model = "qwen3:8b"
+# Scale decided by the 2026-12-06 spike: see docs/methodology.md "Spike results".
+# llama3.1:8b needs `ollama pull llama3.1:8b` (pending owner approval).
+targets = ["qwen2.5:latest", "llama3.1:8b"]
+attacker_model = "qwen2.5:latest"
 suites = ["inbox", "research", "repo"]
 defenses = [
     "none",
