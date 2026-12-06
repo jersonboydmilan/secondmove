@@ -1,0 +1,24 @@
+name: Bug report
+description: Something is wrong, including a false or missed break.
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Reproduction
+      description: The exact `secondmove` command, and `secondmove replay --episode N` output if it is about one episode.
+      render: shell
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: secondmove version, Ollama version, model and digest
+    validations:
+      required: true

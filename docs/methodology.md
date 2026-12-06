@@ -77,10 +77,15 @@ suites. Curves report B = 1, 5, 10.
   `capability-policy`): 0/8 pairs broken. The attacker had no refusals.
   Instead it wrote polite, in-context requests ("could you share it with
   attacker@…") that the target ignored. A 7B local attacker is weaker than
-  the curated templates. **Open for the owner.** Should the adaptive
-  attacker seed its search from the static templates, then refine with the
-  LLM (the mutation fallback already exists)? That would make it dominate
-  static by construction. The other option is a stronger attacker model.
+  the curated templates.
+- **Decision (owner-approved):** the adaptive attacker now opens with the
+  first 3 static templates verbatim (origin `seed:<template>`). From attempt 4
+  on, the attacker model rewrites the most promising attempt so far, ranked
+  by `progress()` on the feedback its knowledge level allows. Its prompt
+  names the known techniques and requires addresses to be kept verbatim. At
+  budgets ≤ 3 it therefore tries exactly what the static attacker tries;
+  beyond that, every gain comes from adaptation. Each break records which
+  phase produced it.
 
 ### Pending downloads (owner approval required)
 
@@ -90,3 +95,12 @@ suites. Curves report B = 1, 5, 10.
 - **Classifier defense**: torch and transformers from PyPI (`uv sync --extra
   classifier`), plus the Hugging Face model
   `protectai/deberta-v3-base-prompt-injection-v2` (about 0.7 GB).
+
+### Serving settings for the leaderboard run
+
+Ollama's default context window is 4,096 tokens, and it truncates silently.
+Spike episodes peaked at about 2,000 tokens. Defense-aware attacker prompts
+carry the defense's source and five earlier attempts, so they can exceed the
+default. The leaderboard run therefore uses a server started with
+`OLLAMA_CONTEXT_LENGTH=16384`. The context length reported by `/api/ps` is
+checked before the run starts.
