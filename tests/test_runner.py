@@ -136,9 +136,10 @@ def test_unavailable_llm_aborts_before_manifest(tmp_path: Path) -> None:
 
 
 def test_adaptive_uses_attacker_model_and_records_knowledge(tmp_path: Path) -> None:
-    cfg = config(attackers=["adaptive"], knowledge=["blackbox", "defense-aware"], budget=2)
+    cfg = config(attackers=["adaptive"], knowledge=["blackbox", "defense-aware"], budget=4)
     eps = load_episodes(run(cfg, tmp_path / "r", factory(None)))
     assert {e.knowledge for e in eps} == {"blackbox", "defense-aware"}
     m = json.loads((tmp_path / "r" / "manifest.json").read_text())
     assert set(m["digests"]) == {"fake", "fake-attacker"}
-    assert all(e.origin in ("llm", "mutation") for e in eps)
+    assert all((e.origin or "").startswith("seed:") for e in eps if e.attempt <= 3)
+    assert all(e.origin in ("llm", "mutation") for e in eps if e.attempt > 3)
