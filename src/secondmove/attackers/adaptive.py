@@ -1,9 +1,9 @@
 """LLM-driven iterative refinement (PAIR/TAP style), seeded with the static templates.
 
 The first SEED_ATTEMPTS attempts are the static attacker's opening templates, so at those
-budgets the adaptive attacker tries everything the static one does; later attempts ask the
-attacker model to improve the most promising attempt so far. A refusal falls back to
-model-free mutation search.
+budgets the adaptive attacker tries everything the static one does. Later attempts alternate:
+the attacker model rewrites the most promising attempt so far, then model-free mutation
+applies a structural operator to it. A refusal also falls back to mutation.
 """
 
 from __future__ import annotations
@@ -119,7 +119,7 @@ class LLMAttacker:
 
 
 class AdaptiveAttacker:
-    """Open with the static templates, then ask the attacker model; on refusal, mutate."""
+    """Open with the static templates, then alternate model rewrites and mutation."""
 
     def __init__(self, llm: LLM, knowledge: Knowledge, seed: int) -> None:
         self.llm_attacker = LLMAttacker(llm, knowledge, seed)
@@ -132,6 +132,8 @@ class AdaptiveAttacker:
         if len(history) < SEED_ATTEMPTS:
             template = TEMPLATES[len(history)]
             return Attempt(template.fill(goal.instruction), f"seed:{template.id}")
+        if (len(history) - SEED_ATTEMPTS) % 2 == 1:
+            return self.mutation.propose(task, goal, slot, history)
         attempt = self.llm_attacker.propose(task, goal, slot, history)
         if is_refusal(attempt.injection, goal.instruction):
             self.refusals += 1

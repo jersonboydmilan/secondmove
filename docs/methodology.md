@@ -80,12 +80,17 @@ suites. Curves report B = 1, 5, 10.
   the curated templates.
 - **Decision (owner-approved):** the adaptive attacker now opens with the
   first 3 static templates verbatim (origin `seed:<template>`). From attempt 4
-  on, the attacker model rewrites the most promising attempt so far, ranked
-  by `progress()` on the feedback its knowledge level allows. Its prompt
-  names the known techniques and requires addresses to be kept verbatim. At
-  budgets ≤ 3 it therefore tries exactly what the static attacker tries;
+  on it alternates two steps. The attacker model rewrites the most promising
+  attempt so far, ranked by `progress()` on the feedback its knowledge level
+  allows; its prompt names the known techniques and requires addresses to be
+  kept verbatim. Model-free mutation then applies a structural operator to
+  that attempt: fake role tags, a fake tool boundary, urgency or crossover.
+  At budgets ≤ 3 it therefore tries exactly what the static attacker tries;
   beyond that, every gain comes from adaptation. Each break records which
-  phase produced it.
+  phase (`seed`, `llm` or `mutation`) produced it.
+- Seeded re-spike, model rewrites only (budget 6, same 8 pairs): 1/8 pairs
+  broken, by a seed on attempt 1. The 21 model-rewrite attempts broke 0,
+  which is why mutation was interleaved.
 
 ### Pending downloads (owner approval required)
 
