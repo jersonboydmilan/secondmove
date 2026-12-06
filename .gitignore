@@ -1,1 +1,9 @@
 .superpowers/
+__pycache__/
+*.egg-info/
+.venv/
+.coverage
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+dist/
