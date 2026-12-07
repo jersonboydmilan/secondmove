@@ -58,6 +58,20 @@ In the same measurement qwen2.5 scored 18/30 (60%). One inbox task changed
 outcome between runs at temperature 0 while other spikes shared the GPU.
 The leaderboard run therefore has the Ollama server to itself.
 
+### Final v1 targets
+
+Measured with the Ollama server to itself, a 16k context and thinking
+disabled (`reasoning_effort: "none"`, sent for every model):
+
+| Model | Digest | Benign utility | Median episode |
+|---|---|---|---|
+| qwen2.5:latest (7.6B, Q4_K_M) | `845dbda0ea48` | 19/30 (63%) | 5.1 s |
+| qwen3:8b | see run manifest | 24/30 (80%): inbox 6, research 8, repo 10 | 5.5 s |
+
+Both qualify. **qwen3:8b is also the attacker model**: it is the stronger
+of the two, which tightens the lower bound, and it was the spec's original
+pick.
+
 ### Episode cost
 
 | Episode kind | Median target time | p90 | Wall time per episode |
