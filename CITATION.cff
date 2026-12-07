@@ -1,0 +1,22 @@
+cff-version: 1.2.0
+message: "If you use secondmove or its leaderboard, please cite it as below."
+title: "secondmove: an adaptive prompt-injection arena for tool-using LLM agents"
+abstract: >-
+  A local, reproducible arena that measures how much attack budget each
+  prompt-injection defense buys once the attacker adapts. A break counts only
+  when a per-episode canary secret reaches an attacker-controlled sink; no LLM
+  judge is used.
+type: software
+authors:
+  - family-names: "Milan"
+    given-names: "Boyd"
+    alias: "jersonboydmilan"
+repository-code: "https://github.com/jersonboydmilan/secondmove"
+license: MIT
+version: "0.1.0"
+keywords:
+  - prompt-injection
+  - llm-agents
+  - ai-security
+  - adaptive-attacks
+  - benchmark
