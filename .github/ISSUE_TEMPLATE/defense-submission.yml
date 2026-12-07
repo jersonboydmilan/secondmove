@@ -1,0 +1,39 @@
+name: Defense submission
+description: Propose a defense for the leaderboard.
+labels: [defense]
+body:
+  - type: input
+    id: name
+    attributes:
+      label: Defense name (the class's `name`)
+    validations:
+      required: true
+  - type: textarea
+    id: source
+    attributes:
+      label: Source
+      description: Paper, post or product this follows, with a link. Write "original" if it is new.
+    validations:
+      required: true
+  - type: textarea
+    id: deviations
+    attributes:
+      label: Deviations from the source
+    validations:
+      required: true
+  - type: textarea
+    id: results
+    attributes:
+      label: Your local results
+      description: ASR at budgets 1/5/10 for blackbox and defense-aware, and benign utility, with the command and seed you used.
+    validations:
+      required: true
+  - type: checkboxes
+    id: rules
+    attributes:
+      label: Rules
+      options:
+        - label: The defense is fully specified by its code; the defense-aware attacker may read all of it.
+          required: true
+        - label: Tests are included under tests/defenses/.
+          required: true
