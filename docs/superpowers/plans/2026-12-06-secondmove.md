@@ -8,7 +8,17 @@
 
 **Tech Stack:** Python ≥ 3.12, uv, httpx, pydantic v2, typer, matplotlib (SVG), pytest, ruff, mypy; Ollama (OpenAI-compatible `/v1/chat/completions`) for local models; optional extra `classifier` (transformers + torch, CPU).
 
-**Spec:** `docs/superpowers/specs/2026-12-06-secondmove-design.md` (approved 2026-12-06, public at launch)
+**Spec:** `docs/superpowers/specs/2026-12-06-secondmove-design.md` (approved 2026-12-06, public at launch; as-built amendments in its §9)
+
+## Status (2026-12-07)
+
+| Task | State |
+| --- | --- |
+| 1–16 | Done on `build/v1` (HEAD `e16671d`); 183 tests pass, ~97% coverage. Deviations are `Ruling:` lines in the ledger `.superpowers/sdd/2026-12-06-secondmove/progress.md`. |
+| 5 (spike) | Done after Task 16 (models needed owner approval). Targets: `qwen2.5:latest` 19/30, `qwen3:8b` 24/30; `llama3.1:8b` dropped at 11/30. Attacker `qwen3:8b`. Headline B=10, 12 pairs/suite. |
+| Final review | Self-review run **before** Task 17 so fixes cannot invalidate the run. Fixed F1–F6 (inbox recipient matching, `fetch_page` exfil channel, Ollama retries, attacker-model errors, refusal count/column, manifest dirty flag), each RED→GREEN. |
+| 17 | **Running** since 2026-12-07 01:12Z: `results/20261207T011247Z`, sha `e16671d` clean, Ollama 0.32.9 with 16k context, ~42 h. |
+| 18 | Docs committed (`8f54ddf`); README, `tests/test_docs.py` and `docs/launch-post.md` drafted, waiting on results. Repo already created by the owner and **private**; `main` and `build/v1` pushed. |
 
 ## Global Constraints
 
@@ -387,7 +397,7 @@ Return True if `t` occurs in `norm(view)` for any view.
 
 **Files:** Create `results/<run-id>/` (manifest, episodes.jsonl, summary), `LEADERBOARD.md`, `curves.svg`
 
-- [ ] **Step 1:** Clean tree. `ollama pull` the pinned targets and attacker model. Run `uv run secondmove leaderboard`, in a terminal tab the owner can watch; it resumes if interrupted.
+- [x] **Step 1:** Clean tree. `ollama pull` the pinned targets and attacker model. Run `uv run secondmove leaderboard`, in a terminal tab the owner can watch; it resumes if interrupted. *(Started 2026-12-07 01:12Z with `OLLAMA_CONTEXT_LENGTH=16384`, Ollama used by nothing else.)*
 - [ ] **Step 2:** Sanity gates; all must hold, otherwise stop and report to the owner:
   - `none` has the highest ASR at the headline budget, within its CI;
   - benign utility is ≥ 60% for every target under `none`;
@@ -415,6 +425,6 @@ Return True if `t` occurs in `norm(view)` for any view.
   - "Submit a defense";
   - prior art: AgentDojo, InjecAgent, Nasr et al., CaMeL, design-patterns paper, spotlighting, PAIR, TAP. Each citation must be **verified against the source paper** (title, authors, venue, link) before it is written.
 - [ ] **Step 3:** Run the tests → PASS; `markdownlint` clean.
-- [ ] **Step 4:** Run `gh repo create jersonboydmilan/secondmove --private --source . --push`. Set the description and about 12 topics (`prompt-injection`, `ai-security`, `llm-agents`, `benchmark`, `red-teaming`, `adaptive-attacks`, `agent-security`, `ollama`, `evaluation`, `reproducibility`, `mcp`, `ai-safety`). Confirm CI is green on GitHub.
+- [ ] **Step 4:** ~~Run `gh repo create jersonboydmilan/secondmove --private --source . --push`.~~ *(Amended 2026-12-07: the owner created the repo; it is private with `origin` set and `main` + `build/v1` pushed. Push `build/v1` and open a PR into `main` so CI runs.)* Set the description and about 12 topics (`prompt-injection`, `ai-security`, `llm-agents`, `benchmark`, `red-teaming`, `adaptive-attacks`, `agent-security`, `ollama`, `evaluation`, `reproducibility`, `mcp`, `ai-safety`). Confirm CI is green on GitHub.
 - [ ] **Step 5:** Commit `"Add docs and launch materials"`.
 - [ ] **Step 6:** **STOP.** Report to the owner the leaderboard, the CI state and the launch-post draft. Making the repo public, adding it to the profile README and pins, and posting the launch are each **separate owner approvals**.

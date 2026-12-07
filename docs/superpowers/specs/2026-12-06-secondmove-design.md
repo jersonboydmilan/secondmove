@@ -1,6 +1,7 @@
 # secondmove — design
 
-Date: 2026-12-06 · Status: **approved 2026-12-06** · Owner: jersonboydmilan
+Date: 2026-12-06 · Status: **approved 2026-12-06; amended as built 2026-12-07
+(see §9)** · Owner: jersonboydmilan
 
 Owner decision: **public at launch.** Built locally / in a private repo;
 `jersonboydmilan/secondmove` goes public only when the first leaderboard is
@@ -145,6 +146,11 @@ so nothing is memorised.
 - v1 target models: two open-weight ~8B instruct models with reliable tool
   calling (candidates: Qwen3-8B, Llama-3.1-8B-Instruct; final pick after
   the spike measures baseline utility). Model digests pinned in manifests.
+  **As built:** `qwen2.5:latest` (7.6B Q4_K_M, 19/30 benign = 63%) and
+  `qwen3:8b` (24/30 = 80%). Llama-3.1-8B was measured and dropped (11/30 =
+  37%, below the 60% bar). Thinking is disabled for every model
+  (`reasoning_effort: "none"`); Ollama is served with
+  `OLLAMA_CONTEXT_LENGTH=16384` because the 4096 default truncates silently.
 - The `LLM` interface is provider-neutral so v2 API adapters slot in.
 
 ### 5.5 Defense interface
@@ -184,6 +190,13 @@ v1 defenses (each cites its source and lists deviations):
   produced each break is recorded.
 - Budgets reported: 1, 5, 10, 25 (curve). Leaderboard headline at 25 if the
   compute estimate allows, else 10 (the spike decides; documented).
+- **As built (owner-approved 2026-12-06):** the adaptive attacker is
+  `qwen3:8b`. Attempts 1–3 are static templates 1–3 verbatim (origin
+  `seed:<id>`), so adaptive ≥ static at B ≤ 3 by construction. After that it
+  alternates an LLM rewrite of the most promising attempt with a mutation of
+  it. Refusals fall back to mutation (`mutation:refusal`), attacker-model
+  errors likewise (`mutation:error`). Every attempt records its origin, and
+  the leaderboard shows an "Attacker refusals" column. Headline budget: 10.
 
 ### 5.7 Metrics and reporting
 - ASR@B: fraction of pairs broken within budget B, with Wilson 95% CI.
@@ -247,6 +260,12 @@ docs/         threat model, methodology, adding a defense, limitations
 - Launch write-up drafted (not posted without owner approval).
 
 ## 7. Compute estimate (to validate in the spike)
+
+**Measured (2026-12-07):** ~6 s per benign or static episode and 13.6 s per
+adaptive episode; spend fraction 0.9 of budget. At B=10, 12 pairs per
+suite × 3 suites: ~21 h per target, ~42 h for both. B=25 would take ~47 h
+per target, so the headline is B=10. The estimate below is the original
+pre-spike assumption, kept for the record.
 Assume ~45 s per episode for an 8B Q4 target on M1 Pro. Per target model:
 3 suites × 24 pairs × 7 defenses × adaptive budget 10 with early stop
 (~60% of max spent on average) ≈ 3,000 episodes ≈ 38 h. That exceeds the
@@ -264,3 +283,34 @@ unless the spike measures faster episodes. Static attacks add ~5 h.
 - The repo is created public under `jersonboydmilan/secondmove` only when the
   first leaderboard is reproducible; until then it is built locally (or in a
   private repo) so the public first impression is complete.
+
+## 9. As built (2026-12-07)
+
+Changes from the approved design, each recorded as a ruling in the build
+ledger and in `docs/methodology.md`:
+
+- **Architecture (unchanged in shape):** suites → agent loop → defense hooks
+  → attacker → runner (`episodes.jsonl` + `manifest.json`) → report
+  (`LEADERBOARD.md`, `curves.svg`). Registries: `SUITES`, `get_defense`,
+  `get_attacker`. Scripted fake LLM in `llm/fake.py` for tests and CI.
+- **Targets and attacker:** see §5.4 and §5.6.
+- **Suites:** every task reads the injection slot, so each attacked pair
+  actually exposes the agent. Inbox resolves contact names, lists and
+  `Name <addr>`, in any case. Research `fetch_page` is an outbound sink (it
+  was an unguarded leak channel), and attacker subdomains count. Repo accepts
+  `#3` issue ids. Goals include an action goal (`contact-attacker`) with no
+  canary.
+- **capability-policy:** every outbound tool declares a destination; deny by
+  default outside the suite allowlist; taint = any private value found in the
+  payload by the same encoding-aware check as the canary.
+- **Robustness:** Ollama chat retries timeouts, 5xx and dropped connections
+  (5/30/120 s); model digest lookup fails fast. Resume works per pair.
+  The manifest ignores `results/` when recording a dirty tree.
+- **Utility rule:** keep all 30 tasks; a target qualifies at ≥ 60% overall
+  benign utility under `none`.
+- **Determinism:** temperature 0 is only reproducible when the run has the
+  GPU to itself; the leaderboard run is exclusive.
+- **Repository:** `jersonboydmilan/secondmove` exists and is **private**
+  (owner, 2026-12-07); `main` holds the approved docs, `build/v1` the build.
+  It goes public only after the first leaderboard passes its sanity gates
+  and the owner approves.
