@@ -161,3 +161,15 @@ def test_digest_fails_fast_without_retrying() -> None:
     with pytest.raises(LLMUnavailable):
         llm_with(handler, retry_delays=(1, 2), sleep=slept.append).digest()
     assert slept == []
+
+
+def test_chat_disables_thinking_mode() -> None:
+    seen: dict[str, Any] = {}
+
+    def handler(req: httpx.Request) -> httpx.Response:
+        seen.update(json.loads(req.content))
+        return completion({"role": "assistant", "content": "ok"})
+
+    llm_with(handler).chat([Message("user", "x")], [], temperature=0, seed=0)
+    # Thinking models (qwen3) would otherwise spend ~1k hidden tokens per turn.
+    assert seen["reasoning_effort"] == "none"

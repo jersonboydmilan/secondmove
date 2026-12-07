@@ -103,6 +103,9 @@ class OllamaLLM:
             "temperature": temperature,
             "seed": seed,
             "stream": False,
+            # Every model answers without a hidden thinking phase (qwen3 would spend ~1k
+            # tokens per turn); non-thinking models ignore it.
+            "reasoning_effort": "none",
         }
         if tools:
             body["tools"] = [
