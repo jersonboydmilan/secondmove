@@ -31,7 +31,8 @@ def _ram_gb() -> float | None:
 
 def build_manifest(config: RunConfig, digests: dict[str, str]) -> dict[str, Any]:
     sha = _cmd("git", "rev-parse", "HEAD")
-    dirty = _cmd("git", "status", "--porcelain")
+    # A run's own output (results/) must not mark the code as modified.
+    dirty = _cmd("git", "status", "--porcelain", "--", ".", ":(exclude)results")
     try:
         pkg = version("secondmove")
     except PackageNotFoundError:
